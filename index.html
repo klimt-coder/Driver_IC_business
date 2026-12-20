@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>驅動 IC (DDIC) 全球上下游產業鏈互動圖譜</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 頂部導覽列 -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+          <rect x="2" y="2" width="24" height="24" rx="6" stroke="currentColor" stroke-width="2" />
+          <rect x="7" y="7" width="14" height="14" rx="2" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.6" />
+          <path d="M10 2V5M14 2V5M18 2V5M10 23V26M14 23V26M18 23V26M2 10H5M2 14H5M2 18H5M23 10H26M23 14H26M23 18H26" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>顯示驅動 IC (DDIC) 產業鏈互動圖譜</h1>
+        <p class="subtitle">晶圓代工 × 台/陸/韓 IC 設計 × 金凸塊 COF/COG 封測 × 背板技術 × 面板廠 × 終端應用</p>
+      </div>
+    </div>
+
+    <nav class="view-tabs" role="tablist" aria-label="檢視模式">
+      <button class="tab-btn active" data-view="graph" role="tab" aria-selected="true">
+        <span class="tab-icon">☍</span> 上下游互動連接圖
+      </button>
+      <button class="tab-btn" data-view="matrix" role="tab" aria-selected="false">
+        <span class="tab-icon">⊞</span> 技術 × 市場 競爭矩陣
+      </button>
+      <button class="tab-btn" data-view="alliances" role="tab" aria-selected="false">
+        <span class="tab-icon">◈</span> 集團股權 &amp; 製程綁定
+      </button>
+    </nav>
+
+    <div class="topbar-right">
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input id="search-input" type="text" placeholder="搜尋公司、技術、市場 (Himax, VIS...)" autocomplete="off" />
+        <button id="search-clear" class="search-clear hidden" title="清除搜尋">✕</button>
+      </div>
+      <button id="theme-toggle" class="icon-btn" title="切換深色 / 淺色主題">
+        <span id="theme-icon">☀</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 視圖一：上下游互動連接圖 ==================== -->
+  <main id="view-graph" class="view-section active">
+    <!-- 控制與篩選條 -->
+    <section class="control-bar">
+      <div class="control-group">
+        <span class="control-label">熱門鏈路聚焦</span>
+        <div id="scenario-pills" class="pill-row"></div>
+      </div>
+
+      <div class="control-divider"></div>
+
+      <div class="control-group">
+        <span class="control-label">DDIC 陣營</span>
+        <div class="pill-row" id="region-pills">
+          <button class="pill small active" data-region="ALL">全部 (17)</button>
+          <button class="pill small region-tw" data-region="TW">台灣台系</button>
+          <button class="pill small region-cn" data-region="CN">中國陸系</button>
+          <button class="pill small region-kr" data-region="KR">韓系對照</button>
+        </div>
+      </div>
+
+      <div class="control-divider"></div>
+
+      <div class="control-group toggles">
+        <label class="switch-label" title="開啟後僅於滑鼠移過或點擊節點時顯示連線，畫面更清爽">
+          <input type="checkbox" id="toggle-hover-only" />
+          <span>僅懸停時顯線</span>
+        </label>
+        <label class="switch-label" title="在卡片上標註集團母子或重要策略生態徽章">
+          <input type="checkbox" id="toggle-equity" checked />
+          <span>顯示集團/陣營標章</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- 狀態說明橫幅 -->
+    <section id="status-banner" class="status-banner">
+      <div class="status-left">
+        <span class="status-dot"></span>
+        <span id="status-text">游標移至任一「公司 / 技術 / 市場」卡片可即時追蹤完整上下游路徑；移至「連線」上可查看該段商業與製程合作說明；點擊卡片可鎖定並展開右側深度報告。</span>
+      </div>
+      <div class="status-right">
+        <div class="legend-inline">
+          <span class="legend-item"><i class="line-swatch core"></i>核心主力</span>
+          <span class="legend-item"><i class="line-swatch major"></i>重要合作</span>
+          <span class="legend-item"><i class="line-swatch niche"></i>利基切入</span>
+        </div>
+        <button id="btn-unlock" class="btn-unlock hidden">✕ 解除鎖定 (ESC)</button>
+      </div>
+    </section>
+
+    <!-- 五層上下游圖譜畫布 -->
+    <section class="graph-stage-wrapper">
+      <div id="graph-stage" class="graph-stage">
+        <!-- SVG 曲線層（置於卡片下層，但空隙中的連線可直接接收 hover 事件） -->
+        <svg id="graph-svg" class="graph-svg" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="glow-soft" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="2.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          <g id="svg-edges-base"></g>
+          <g id="svg-edges-active"></g>
+          <g id="svg-edges-hit"></g>
+        </svg>
+
+        <!-- 五個欄位容器 -->
+        <div id="columns-grid" class="columns-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 視圖二：技術 × 市場 競爭矩陣 ==================== -->
+  <main id="view-matrix" class="view-section">
+    <section class="section-intro">
+      <div>
+        <h2>驅動 IC 廠商：顯示技術 × 終端市場 競爭強度矩陣</h2>
+        <p>游標移過任意儲存格可立即查看該公司在特定技術或市場的定位、優勢與主要客戶；點擊公司名稱可跳回全景圖並鎖定其完整供應鏈。</p>
+      </div>
+      <div class="matrix-legend">
+        <span class="m-chip lvl-3">●●● 核心霸主 / 主力</span>
+        <span class="m-chip lvl-2">●●○ 積極布局 / 重要玩家</span>
+        <span class="m-chip lvl-1">●○○ 特定利基 / 早期切入</span>
+        <span class="m-chip lvl-0">— 非主要布局</span>
+      </div>
+    </section>
+
+    <div class="matrix-filter-bar">
+      <button class="pill small active" data-mregion="ALL">全部廠商</button>
+      <button class="pill small region-tw" data-mregion="TW">台灣台系 (9)</button>
+      <button class="pill small region-cn" data-mregion="CN">中國陸系 (7)</button>
+      <button class="pill small region-kr" data-mregion="KR">韓系對照 (1)</button>
+    </div>
+
+    <div class="matrix-table-wrap">
+      <table id="matrix-table" class="matrix-table"></table>
+    </div>
+  </main>
+
+  <!-- ==================== 視圖三：集團股權 & 製程綁定 ==================== -->
+  <main id="view-alliances" class="view-section">
+    <section class="section-intro">
+      <div>
+        <h2>關鍵集團股權關係、面板廠綁定與高壓晶圓製程世代圖譜</h2>
+        <p>驅動 IC 並非單純買賣，而是高度受「面板廠集團持股」、「晶圓廠高壓 (HV) 製程節點」與「地緣政治非中化/國產化」三大力量交織影響。</p>
+      </div>
+    </section>
+
+    <h3 class="sub-heading">一、九大關鍵集團與生態系綁定</h3>
+    <div id="alliances-grid" class="alliances-grid"></div>
+
+    <h3 class="sub-heading">二、高壓晶圓製程世代 × 顯示技術 × 終端市場對照表</h3>
+    <div class="process-grid" id="process-grid"></div>
+
+    <h3 class="sub-heading">三、業界常見名詞與縮寫快速釐清</h3>
+    <div class="glossary-grid">
+      <div class="glossary-card">
+        <div class="g-title">VIS (世界先進) ≠ VIA (威盛)</div>
+        <p>世界先進積體電路的正式英文縮寫為 <strong>VIS</strong> (Vanguard International Semiconductor, 5347.TW)，為台積電轉投資 8 吋高壓代工大廠；VIA 則是威盛電子。</p>
+      </div>
+      <div class="glossary-card">
+        <div class="g-title">Nexchip (晶合集成) 與力積電淵源</div>
+        <p>合肥晶合集成 (688249.SH) 英文為 <strong>Nexchip / NXC</strong>（口語偶稱 NSC），初期由台灣力積電 (PSMC) 技術授權建廠，現為全球最大 12 吋 LCD DDIC 代工廠。</p>
+      </div>
+      <div class="glossary-card">
+        <div class="g-title">瑞鼎 (Raydium) vs 瑞昱 (Realtek)</div>
+        <p><strong>瑞鼎 (3592)</strong> 為友達旗下高階 OLED/車載驅動 IC 大廠；<strong>瑞昱 (2379)</strong> 則主導前端顯示器控制晶片 (Monitor Scaler) 與 TV SoC，兩者處於顯示訊號鏈前後段。</p>
+      </div>
+      <div class="glossary-card">
+        <div class="g-title">矽創 (Sitronix) → 力領 (Forcelead) &amp; 天鈺 → 天德鈺</div>
+        <p>台系廠為兼顧高毛利車載與中國內需，常見母子分進合擊：矽創分拆高純度車載子公司<strong>力領 (6996)</strong>；天鈺在大陸科創板掛牌子公司<strong>天德鈺 (Jadard)</strong>。</p>
+      </div>
+      <div class="glossary-card">
+        <div class="g-title">a-Si (非晶矽) vs LTPS / LTPO vs Oxide (IGZO)</div>
+        <p><strong>a-Si</strong> (Amorphous Silicon) 成本最低稱霸電視/工控/維修；<strong>LTPS</strong> 遷移率高主導車載大屏與高解析 TDDI；<strong>LTPO</strong> 結合 Oxide 實現 OLED 1–120Hz 超省電。</p>
+      </div>
+      <div class="glossary-card">
+        <div class="g-title">不可忽視的「售後維修副廠市場 (Aftermarket)」</div>
+        <p>全球數十億支手機換屏需求造就獨立於品牌原裝外的龐大副廠鏈，從 In-Cell LCD 到副廠柔性 OLED，支撐晶合集成及格科微、奕力、集創北方、天德鈺等巨量出貨。</p>
+      </div>
+      <div class="glossary-card">
+        <div class="g-title">金凸塊 (Gold Bump) × COF / COG / COP 封測差異</div>
+        <p>驅動 IC 腳數極多須先長出<strong>金凸塊</strong>；<strong>COG</strong> 直接貼在玻璃上（成本低、中小尺寸）；<strong>COF</strong> 貼在可彎折軟性捲帶（窄邊框、4K/8K TV、車載大屏，易華電為關鍵捲帶廠）；<strong>COP</strong> 直接貼在柔性 OLED 塑膠基板背後實現無下巴。</p>
+      </div>
+      <div class="glossary-card">
+        <div class="g-title">久元電子 (YTEC) ≠ 九元 · 和艦 (聯電蘇州廠)</div>
+        <p>台灣測試代工與自製挑檢設備廠正名為<strong>久元電子 (6261)</strong>，與頎邦、南茂在後段測試高度互補；<strong>和艦</strong>則為聯電位於蘇州的 8 吋高壓代工子公司，與上海/無錫的<strong>華虹宏力 (HHGrace)</strong> 共同構築長三角成熟高壓代工基地。</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- 右側滑出式深度分析抽屜（點擊節點時開啟） -->
+  <aside id="detail-drawer" class="detail-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div id="drawer-title-wrap"></div>
+      <button id="drawer-close" class="icon-btn" title="關閉並解除鎖定">✕</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <!-- 游標跟隨式浮動說明卡（懸停節點、連線或矩陣儲存格時即時跳出） -->
+  <div id="floating-tooltip" class="floating-tooltip hidden" role="tooltip"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
